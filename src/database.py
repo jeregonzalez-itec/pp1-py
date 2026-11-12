@@ -1,18 +1,24 @@
 
-#NO USAMOS MÁS SQLALCHEMY. Ahora todo sqlmodel:
-from sqlmodel import create_engine, Session, SQLModel
+import os
 
-#Database.py
-#Gestión de la conexión a la DB -> Usando SQLAlchemy
-url = "sqlite:///./test.db" #Sqlite: DB LOCAL (no en un servidor/nube)
+from sqlalchemy.engine import make_url
+from sqlmodel import Session, SQLModel, create_engine
 
-#Fastapi es asíncrono, entonces le hace falta args especiales (check_same_thread)
-#Motor de conexión -> Prepara internamente la DB
-engine = create_engine(url, connect_args={"check_same_thread":False})
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./test.db")
+database_url = make_url(DATABASE_URL)
 
-#YA NO SE USA SESSIONMAKER (ver historial de commits para ver cómo era)
+connect_args = {"check_same_thread": False} if database_url.get_backend_name() == "sqlite" else {}
+engine = create_engine(
+    DATABASE_URL,
+    connect_args=connect_args,
+    pool_pre_ping=True,
+)
 
-#Dependencia a inyectar en los Path Operations (Adaptada sqlmodel)
+
+def create_db_and_tables() -> None:
+    SQLModel.metadata.create_all(engine)
+
+
 def get_db():
     with Session(engine) as session:
         yield session

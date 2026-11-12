@@ -1,15 +1,12 @@
 import os
-import sys
-from pathlib import Path
 from contextlib import asynccontextmanager
-
+from collections.abc import AsyncIterator
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi_pagination import add_pagination
-from sqlmodel import SQLModel
 
-from database import engine
+from database import create_db_and_tables
 from routers.auth import auth_routers
 from routers.usuario import usuario_routers
 from routers.mascota import mascota_routers
@@ -17,19 +14,27 @@ from routers.tagnfc import tagnfc_routers
 from routers.veterinaria import veterinaria_routers
 from routers.scan import scan_routers
 
+API_VERSION = "1.1.0"
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    create_db_and_tables()
+    yield
+
 
 app = FastAPI(
     title="Encontrame API",
-    description="Backend oficial de Encontrame: plataforma de identificación y reencuentro de mascotas con chapitas inteligentes NFC y QR.",
-    version="1.1.0",
-  
+    description="Backend oficial de Encontrame",
+    version=API_VERSION,
+    lifespan=lifespan,
 )
 
 frontend_origins = [
     origin.strip().rstrip("/")
     for origin in os.getenv(
         "FRONTEND_ORIGINS",
-        "https://encontrame-app.vercel.app/"
+        "https://encontrame-app.vercel.app/,http://localhost:5174",
     ).split(",")
     if origin.strip()
 ]
@@ -59,6 +64,11 @@ def root():
     return {
         "app": "Encontrame API",
         "status": "online",
-        "version": "1.1.0",
+        "version": API_VERSION,
         "docs": "/docs",
     }
+
+
+@app.get("/health", tags=["General"])
+def health_check():
+    return {"status": "ok"}

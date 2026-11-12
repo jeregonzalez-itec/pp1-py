@@ -1,0 +1,32 @@
+[project]
+name = "encontrame-api"
+version = "1.1.0"
+description = "API para identificación y reencuentro de mascotas"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.13",
+    "bcrypt>=4.0",
+    "fastapi[standard]>=0.115",
+    "fastapi-pagination>=0.12",
+    "pyjwt>=2.8",
+    "sqlalchemy[asyncio]>=2.0",
+    "sqlmodel>=0.0.22",
+    "uvicorn[standard]>=0.30",
+]
+
+[dependency-groups]
+deploy = [
+    "fastapi-cloud-cli>=0.26",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+py-modules = ["database", "main"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = true
